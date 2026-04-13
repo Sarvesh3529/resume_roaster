@@ -1,0 +1,461 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Roaster</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  :root {
+    --fire: #ff4500;
+    --fire-dim: #cc3700;
+    --fire-glow: rgba(255,69,0,0.15);
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0ede8;
+    --muted: #888;
+    --green: #22c55e;
+  }
+ 
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+ 
+  /* Ambient background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 600px;
+    background: radial-gradient(ellipse, rgba(255,69,0,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+ 
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 60px 24px 80px;
+  }
+ 
+  /* Header */
+  .header { text-align: center; margin-bottom: 56px; }
+ 
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fire);
+    border: 1px solid rgba(255,69,0,0.3);
+    border-radius: 100px;
+    padding: 5px 14px;
+    margin-bottom: 20px;
+  }
+ 
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 12vw, 96px);
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+ 
+  h1 span { color: var(--fire); }
+ 
+  .subtitle {
+    font-size: 16px;
+    color: var(--muted);
+    font-weight: 300;
+    max-width: 400px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+ 
+  /* Upload zone */
+  .upload-zone {
+    border: 1.5px dashed rgba(255,69,0,0.3);
+    border-radius: 16px;
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: rgba(255,69,0,0.02);
+    margin-bottom: 20px;
+    position: relative;
+  }
+ 
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--fire);
+    background: var(--fire-glow);
+  }
+ 
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+ 
+  .upload-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 16px;
+    background: rgba(255,69,0,0.1);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+ 
+  .upload-title {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+ 
+  .upload-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+ 
+  .file-selected {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+    border: 1px solid rgba(255,69,0,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+ 
+  .file-selected.show { display: flex; }
+ 
+  .file-icon {
+    width: 32px;
+    height: 32px;
+    background: rgba(255,69,0,0.1);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+ 
+  .file-name { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-size { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+ 
+  /* Button */
+  .btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--fire);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: 0.01em;
+  }
+ 
+  .btn:hover:not(:disabled) { background: var(--fire-dim); transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+ 
+  /* Loading */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 48px 0;
+  }
+ 
+  .loading.show { display: block; }
+ 
+  .flame-loader {
+    font-size: 40px;
+    display: inline-block;
+    animation: flicker 0.8s ease-in-out infinite alternate;
+    margin-bottom: 16px;
+  }
+ 
+  @keyframes flicker {
+    0% { transform: scale(1) rotate(-3deg); opacity: 0.8; }
+    100% { transform: scale(1.15) rotate(3deg); opacity: 1; }
+  }
+ 
+  .loading-text {
+    font-size: 15px;
+    color: var(--muted);
+  }
+ 
+  .loading-text span {
+    display: inline-block;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+ 
+  @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+ 
+  /* Results */
+  .results { display: none; margin-top: 40px; }
+  .results.show { display: block; }
+ 
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+ 
+  .result-tag {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 100px;
+  }
+ 
+  .tag-roast {
+    background: rgba(255,69,0,0.12);
+    color: var(--fire);
+    border: 1px solid rgba(255,69,0,0.2);
+  }
+ 
+  .tag-fixed {
+    background: rgba(34,197,94,0.1);
+    color: var(--green);
+    border: 1px solid rgba(34,197,94,0.2);
+  }
+ 
+  .result-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 16px;
+    white-space: pre-wrap;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+ 
+  .result-block.roast { border-color: rgba(255,69,0,0.15); }
+  .result-block.fixed { border-color: rgba(34,197,94,0.1); }
+ 
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 32px 0;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+ 
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+ 
+  .reset-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 24px;
+  }
+ 
+  .reset-btn:hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
+ 
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 64px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.2);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+ 
+  <div class="header">
+    <div class="badge">AI-Powered Career Tool</div>
+    <h1>RESUME<br><span>ROASTER</span></h1>
+    <p class="subtitle">Upload your resume. Get brutally roasted. Walk away with a better one.</p>
+  </div>
+ 
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="resumeFile" accept=".pdf" />
+    <div class="upload-icon">📄</div>
+    <div class="upload-title">Drop your resume here</div>
+    <div class="upload-sub">PDF only · We'll handle the rest</div>
+  </div>
+ 
+  <div class="file-selected" id="fileSelected">
+    <div class="file-icon">📄</div>
+    <div class="file-name" id="fileName">resume.pdf</div>
+    <div class="file-size" id="fileSize">0 KB</div>
+  </div>
+ 
+  <button class="btn" id="roastBtn" onclick="roastIt()" disabled>
+     Roast My Resume
+  </button>
+ 
+  <div class="loading" id="loading">
+    <div class="flame-loader">🔥</div>
+    <div class="loading-text"><span>Incinerating your resume...</span></div>
+  </div>
+ 
+  <div class="results" id="results">
+    <div class="result-header">
+      <div class="result-tag tag-roast">The Roast</div>
+    </div>
+    <div class="result-block roast" id="roastText"></div>
+ 
+    <div class="divider">Now the fix</div>
+ 
+    <div class="result-header">
+      <div class="result-tag tag-fixed">Fixed Version</div>
+    </div>
+    <div class="result-block fixed" id="fixedText"></div>
+ 
+    <button class="reset-btn" onclick="resetApp()">← Roast another resume</button>
+  </div>
+ 
+  <div class="footer"></div>
+ 
+</div>
+ 
+<script>
+  const fileInput = document.getElementById('resumeFile');
+  const uploadZone = document.getElementById('uploadZone');
+  const fileSelected = document.getElementById('fileSelected');
+  const roastBtn = document.getElementById('roastBtn');
+ 
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(0) + ' KB';
+    fileSelected.classList.add('show');
+    roastBtn.disabled = false;
+  });
+ 
+  uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') {
+      fileInput.files = e.dataTransfer.files;
+      fileInput.dispatchEvent(new Event('change'));
+    }
+  });
+ 
+  async function roastIt() {
+    const file = fileInput.files[0];
+    if (!file) return;
+ 
+    roastBtn.disabled = true;
+    document.getElementById('loading').classList.add('show');
+    document.getElementById('results').classList.remove('show');
+ 
+    const loadingMessages = [
+      "Incinerating your resume...",
+      "Judging every life choice...",
+      "Preparing the savage truth...",
+      "Cooking up the fix..."
+    ];
+    let msgIdx = 0;
+    const msgEl = document.querySelector('.loading-text span');
+    const msgInterval = setInterval(() => {
+      msgIdx = (msgIdx + 1) % loadingMessages.length;
+      msgEl.textContent = loadingMessages[msgIdx];
+    }, 2000);
+ 
+    const formData = new FormData();
+    formData.append('file', file);
+ 
+    try {
+      const response = await fetch('/roast', { method: 'POST', body: formData });
+      const data = await response.json();
+ 
+      clearInterval(msgInterval);
+      document.getElementById('loading').classList.remove('show');
+ 
+      const fullText = data.result;
+ 
+      // Split roast and fixed version
+      const fixedMarker = fullText.indexOf('✅ FIXED VERSION');
+      let roastPart, fixedPart;
+ 
+      if (fixedMarker !== -1) {
+        roastPart = fullText.substring(0, fixedMarker).trim();
+        fixedPart = fullText.substring(fixedMarker + '✅ FIXED VERSION'.length).trim();
+      } else {
+        roastPart = fullText;
+        fixedPart = "The fixed version couldn't be separated. Check the roast above for improvements.";
+      }
+ 
+      document.getElementById('roastText').textContent = roastPart;
+      document.getElementById('fixedText').textContent = fixedPart;
+      document.getElementById('results').classList.add('show');
+ 
+    } catch (err) {
+      clearInterval(msgInterval);
+      document.getElementById('loading').classList.remove('show');
+      alert('Something went wrong. Make sure the backend is running!');
+      roastBtn.disabled = false;
+    }
+  }
+ 
+  function resetApp() {
+    fileInput.value = '';
+    fileSelected.classList.remove('show');
+    document.getElementById('results').classList.remove('show');
+    roastBtn.disabled = true;
+  }
+</script>
+</body>
+</html>
